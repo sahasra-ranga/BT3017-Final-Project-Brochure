@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Principal Component Analysis — A Complete Visual Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'IBM Plex Sans', sans-serif; background: #eae6df; color: #1c1c1c; }
+
+.page {
+  width: 210mm;
+  min-height: 297mm;
+  margin: 0 auto 2.5rem;
+  background: #fff;
+  position: relative;
+  overflow: hidden;
+  page-break-after: always;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+  display: flex;
+  flex-direction: column;
+}
+@media screen { .page { box-shadow: 0 6px 36px rgba(0,0,0,.13); } }
+@media print { body { background: #fff; } .page { margin: 0; box-shadow: none; } }
+
+:root {
+  --rust:   #b34a1e;
+  --navy:   #1c3553;
+  --teal:   #14796a;
+  --gold:   #c9862a;
+  --cream:  #faf7f1;
+  --sand:   #f0ead8;
+  --ink:    #1c1c1c;
+  --muted:  #5a5a5a;
+  --border: #ddd8ce;
+}
+
+h1 { font-family: 'Playfair Display', serif; }
+h2 { font-family: 'Playfair Display', serif; font-size: 1.42rem; font-weight: 700; line-height: 1.18; margin-bottom: .38rem; color: var(--ink); }
+h3 { font-size: .84rem; font-weight: 600; margin-bottom: .26rem; color: var(--ink); }
+p  { font-size: .81rem; line-height: 1.70; color: var(--muted); margin-bottom: .52rem; }
+p:last-child { margin-bottom: 0; }
+strong { color: var(--ink); font-weight: 600; }
+em { font-style: italic; }
+
+.kicker { display:block; font-size:.6rem; font-weight:600; letter-spacing:.16em; text-transform:uppercase; color:var(--rust); margin-bottom:.35rem; }
+.page-band { padding:1.5rem 2.7rem 1.2rem; flex-shrink:0; }
+.page-body { padding:1rem 2.7rem 1.2rem; flex:1; }
+.two-col { display:grid; grid-template-columns:1fr 1fr; gap:1.2rem; }
+.three-col { display:grid; grid-template-columns:1fr 1fr 1fr; gap:.85rem; }
+.divider { height:.5px; background:var(--border); margin:.8rem 0; }
+
+.math-block {
+  background: var(--navy);
+  color: #e8f0f8;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: .77rem;
+  padding: .5rem .85rem;
+  border-radius: .35rem;
+  margin: .45rem 0;
+  text-align: center;
+  letter-spacing: .02em;
+  line-height: 1.55;
+}
+.math-block .comment {
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: .66rem;
+  color: rgba(232,240,248,.48);
+  display: block;
+  margin-top: .18rem;
+  font-style: italic;
+  letter-spacing: 0;
+}
+
+.math-chain { background:var(--cream); border:1px solid var(--border); border-radius:.35rem; padding:.65rem .85rem; margin:.45rem 0; }
+.math-chain .step { display:flex; align-items:flex-start; gap:.65rem; padding:.25rem 0; border-bottom:.5px solid var(--border); font-size:.77rem; }
+.math-chain .step:last-child { border-bottom:none; padding-bottom:0; }
+.math-chain .step .eq { font-family:'IBM Plex Mono',monospace; color:var(--navy); min-width:145px; flex-shrink:0; font-size:.75rem; padding-top:.05rem; }
+.math-chain .step .why { color:var(--muted); font-size:.74rem; line-height:1.5; }
+
+.pull-quote { border-left:3px solid var(--rust); background:var(--cream); padding:.6rem .85rem; border-radius:0 .35rem .35rem 0; margin:.75rem 0; }
+.pull-quote p { font-family:'Playfair Display',serif; font-style:italic; font-size:.85rem; color:var(--navy); margin:0; line-height:1.52; }
+
+.note-box { border:1px solid var(--border); border-left:3px solid var(--gold); background:var(--cream); padding:.55rem .75rem; border-radius:0 .35rem .35rem 0; margin:.65rem 0; }
+.note-box .note-label { font-size:.58rem; font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:var(--gold); margin-bottom:.15rem; display:block; }
+.note-box p { font-size:.76rem; margin:0; }
+
+.dark-box { background:var(--navy); border-radius:.42rem; padding:.85rem 1rem; margin:.65rem 0; }
+.dark-box h3 { color:#e8a06a; margin-bottom:.25rem; }
+.dark-box p { color:rgba(232,240,248,.8); font-size:.78rem; }
+
+.diagram-wrap { background:var(--cream); border:1px solid var(--border); border-radius:.42rem; padding:.7rem; }
+.diagram-caption { font-size:.66rem; color:#999; text-align:center; margin-top:.4rem; font-style:italic; line-height:1.38; }
+.diagram-label { font-size:.6rem; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:#999; margin-bottom:.42rem; }
+
+.step-badge { display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:50%; font-size:.71rem; font-weight:700; color:#fff; flex-shrink:0; }
+
+.bar-row { display:flex; align-items:center; gap:.55rem; margin:.32rem 0; }
+.bar-label { font-size:.7rem; font-weight:600; color:var(--navy); min-width:36px; }
+.bar-track { flex:1; height:8px; background:#e8e0d0; border-radius:4px; overflow:hidden; }
+.bar-fill { height:100%; border-radius:4px; }
+.bar-pct { font-size:.68rem; color:var(--muted); min-width:36px; text-align:right; }
+
+/* COVER */
+.cover { background:var(--navy); }
+.cover h1 { font-size:3.5rem; line-height:1.0; color:#fff; letter-spacing:-.02em; margin-bottom:.85rem; }
+.cover h1 em { color:#e8a06a; font-style:normal; }
+.cover-sub { font-size:.9rem; color:rgba(255,255,255,.63); max-width:380px; line-height:1.65; font-weight:300; }
+.cover-chapter { display:flex; align-items:center; gap:.6rem; padding:.42rem 0; border-top:.5px solid rgba(255,255,255,.1); font-size:.71rem; color:rgba(255,255,255,.5); }
+.cover-chapter span.num { font-family:'IBM Plex Mono',monospace; font-size:.65rem; color:#e8a06a; min-width:20px; }
+.cover-footer { background:var(--rust); padding:.6rem 2.7rem; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; }
+.cover-footer span { font-size:.67rem; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:#fff; }
+</style>
+</head>
+<body>
+
+<!-- PAGE 1: COVER -->
+<div class="page cover">
+  <div style="padding:2.8rem 2.7rem 0">
+    <svg viewBox="0 0 540 210" xmlns="http://www.w3.org/2000/svg" style="width:100%;opacity:.9">
+      <line x1="0" y1="52" x2="540" y2="52" stroke="rgba(255,255,255,.04)" stroke-width="1"/>
+      <line x1="0" y1="105" x2="540" y2="105" stroke="rgba(255,255,255,.04)" stroke-width="1"/>
+      <line x1="0" y1="158" x2="540" y2="158" stroke="rgba(255,255,255,.04)" stroke-width="1"/>
+      <line x1="135" y1="0" x2="135" y2="210" stroke="rgba(255,255,255,.04)" stroke-width="1"/>
+      <line x1="270" y1="0" x2="270" y2="210" stroke="rgba(255,255,255,.04)" stroke-width="1"/>
+      <line x1="405" y1="0" x2="405" y2="210" stroke="rgba(255,255,255,.04)" stroke-width="1"/>
+      <line x1="38" y1="195" x2="502" y2="18" stroke="#e8a06a" stroke-width="2.2" opacity=".85"/>
+      <polygon points="502,18 488,25 492,35" fill="#e8a06a" opacity=".85"/>
+      <line x1="248" y1="205" x2="292" y2="5" stroke="rgba(255,255,255,.22)" stroke-width="1.5"/>
+      <polygon points="292,5 285,17 295,17" fill="rgba(255,255,255,.22)"/>
+      <circle cx="58" cy="186" r="4" fill="#fff" opacity=".38"/><circle cx="85" cy="170" r="4" fill="#e8a06a" opacity=".68"/>
+      <circle cx="108" cy="157" r="3.5" fill="#fff" opacity=".38"/><circle cx="130" cy="145" r="4" fill="#fff" opacity=".38"/>
+      <circle cx="152" cy="133" r="4" fill="#4db8a8" opacity=".58"/><circle cx="174" cy="121" r="3.5" fill="#fff" opacity=".38"/>
+      <circle cx="198" cy="109" r="4" fill="#e8a06a" opacity=".68"/><circle cx="220" cy="98" r="3.5" fill="#fff" opacity=".38"/>
+      <circle cx="242" cy="87" r="4" fill="#fff" opacity=".38"/><circle cx="264" cy="76" r="4" fill="#4db8a8" opacity=".58"/>
+      <circle cx="288" cy="65" r="3.5" fill="#fff" opacity=".38"/><circle cx="310" cy="55" r="4" fill="#e8a06a" opacity=".68"/>
+      <circle cx="332" cy="45" r="3.5" fill="#fff" opacity=".38"/><circle cx="354" cy="36" r="4" fill="#fff" opacity=".38"/>
+      <circle cx="376" cy="26" r="3.5" fill="#4db8a8" opacity=".58"/>
+      <circle cx="72" cy="194" r="2.5" fill="#4db8a8" opacity=".3"/><circle cx="142" cy="150" r="2.5" fill="#fff" opacity=".22"/>
+      <circle cx="212" cy="115" r="2.5" fill="#4db8a8" opacity=".3"/><circle cx="282" cy="82" r="2.5" fill="#fff" opacity=".22"/>
+      <circle cx="352" cy="50" r="2.5" fill="#4db8a8" opacity=".3"/>
+      <text x="508" y="14" fill="#e8a06a" font-size="11" font-family="'IBM Plex Mono',monospace" font-weight="500">PC1</text>
+      <text x="297" y="3" fill="rgba(255,255,255,.3)" font-size="9" font-family="'IBM Plex Mono',monospace">PC2</text>
+    </svg>
+  </div>
+  <div style="padding:1.8rem 2.7rem 1.4rem;flex:1;display:flex;flex-direction:column;justify-content:flex-end">
+    <div>
+      <span class="kicker" style="color:#e8a06a;margin-bottom:.65rem">A Complete Visual Guide · Data Science Series</span>
+      <h1>Principal<br><em>Component</em><br>Analysis</h1>
+      <p class="cover-sub" style="margin-top:.6rem">From plain-English intuition to full derivation — step by step, grounded in a real wine dataset.</p>
+    </div>
+    <div style="margin-top:1.6rem">
+      <div class="cover-chapter"><span class="num">01</span> What is PCA? Plain-English first, formal definition second</div>
+      <div class="cover-chapter"><span class="num">02</span> The dimensionality problem — 1D, 2D, 3D and why we get stuck</div>
+      <div class="cover-chapter"><span class="num">03</span> The big idea: finding the direction of the cloud</div>
+      <div class="cover-chapter"><span class="num">04</span> Dot products and projection — the two tools you need</div>
+      <div class="cover-chapter"><span class="num">05</span> The full mathematical derivation, step by step</div>
+      <div class="cover-chapter"><span class="num">06</span> Lagrange multipliers and the eigenvalue solution</div>
+      <div class="cover-chapter"><span class="num">07</span> Computing PCA: three concrete steps</div>
+      <div class="cover-chapter"><span class="num">08</span> All 12 eigenvalues — ranking, variance, and what PCA tells you</div>
+    </div>
+  </div>
+  <div class="cover-footer">
+    <span>Principal Component Analysis</span><span>A Beginner's Complete Guide</span>
+  </div>
+</div>
+
+
+<!-- PAGE 2: WHAT IS PCA — PLAIN ENGLISH FIRST -->
+<div class="page">
+  <div class="page-band" style="background:var(--rust)">
+    <span class="kicker" style="color:rgba(255,255,255,.5)">Chapter 01</span>
+    <h2 style="color:#fff">What is Principal Component Analysis?</h2>
+    <p style="color:rgba(255,255,255,.8)">No jargon, no formulas yet. Just the core idea, then the formal definition.</p>
+  </div>
+
+  <div class="page-body">
+    <!-- PLAIN ENGLISH BOX -->
+    <div style="background:var(--sand);border-radius:.42rem;padding:.95rem 1.1rem;margin-bottom:.9rem">
+      <h3 style="margin-bottom:.45rem;font-size:.88rem">The plain-English version — before anything technical</h3>
+      <p style="font-size:.83rem">Imagine you're a doctor reviewing a patient with 50 lab results: blood pressure, cholesterol, glucose, heart rate, and 46 more. That's overwhelming. But you notice many are linked — high cholesterol tends to go with high blood pressure; high glucose with high body weight. A smart doctor thinks: <em>"These 50 tests are really capturing just a few themes — cardiovascular health, metabolic health, inflammation."</em></p>
+      <p style="font-size:.83rem;margin-bottom:0"><strong>PCA does exactly this, mathematically.</strong> It finds the hidden themes in your data — the underlying patterns that explain most of what's going on — and gives you a small set of new summary variables called <strong>principal components</strong>, each capturing one "theme."</p>
+    </div>
+
+    <div class="two-col" style="margin-bottom:.8rem">
+      <div>
+        <h3>Our example: 1,599 Portuguese red wines</h3>
+        <p>A laboratory measured 1,599 red wines on 12 chemical properties. Each wine is a row of 12 numbers. Our goal: understand this data without juggling 12 variables at once.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:.25rem;margin:.5rem 0">
+          <span style="font-size:.67rem;font-weight:500;padding:.16rem .48rem;border-radius:2rem;background:#d4dfe8;color:#1c3553">Alcohol</span>
+          <span style="font-size:.67rem;font-weight:500;padding:.16rem .48rem;border-radius:2rem;background:#d4dfe8;color:#1c3553">Density</span>
+          <span style="font-size:.67rem;font-weight:500;padding:.16rem .48rem;border-radius:2rem;background:#c5e8e3;color:#0b5248">Fixed acidity</span>
+          <span style="font-size:.67rem;font-weight:500;padding:.16rem .48rem;border-radius:2rem;background:#c5e8e3;color:#0b5248">pH</span>
+          <span style="font-size:.67rem;font-weight:500;padding:.16rem .48rem;border-radius:2rem;background:#c5e8e3;color:#0b5248">Citric acid</span>
+          <span style="font-size:.67rem;font-weight:500;padding:.16rem .48rem;border-radius:2rem;background:#f5ddd0;color:#7a2c08">Sulphates</span>
+          <span style="font-size:.67rem;font-weight:500;padding:.16rem .48rem;border-radius:2rem;background:#f5ddd0;color:#7a2c08">Vol. acidity</span>
+          <span style="font-size:.67rem;font-weight:500;padding:.16rem .48rem;border-radius:2rem;background:#f5e6cc;color:#7a4d08">Residual sugar</span>
+          <span style="font-size:.67rem;font-weight:500;padding:.16rem .48rem;border-radius:2rem;background:#f5e6cc;color:#7a4d08">Chlorides</span>
+          <span style="font-size:.67rem;font-weight:500;padding:.16rem .48rem;border-radius:2rem;background:#f5e6cc;color:#7a4d08">Free SO₂</span>
+          <span style="font-size:.67rem;font-weight:500;padding:.16rem .48rem;border-radius:2rem;background:#f5e6cc;color:#7a4d08">Total SO₂</span>
+          <span style="font-size:.67rem;font-weight:500;padding:.16rem .48rem;border-radius:2rem;background:#e8e0d0;color:#4a4030">Quality</span>
+        </div>
+        <p style="font-size:.79rem">Many of these are linked. Alcohol and density move in opposite directions — fermentation raises alcohol while dropping density. Fixed acidity and pH are chemically linked. PCA discovers these links and bundles them.</p>
+      </div>
+
+      <div>
+        <h3>What PCA gives you instead</h3>
+        <p style="font-size:.79rem">Rather than 12 correlated measurements, PCA gives you a few <strong>principal components</strong> — new variables, each a blend of the originals, each carrying independent information:</p>
+        <div class="dark-box" style="margin-top:.45rem">
+          <h3 style="color:#e8a06a;font-size:.78rem">PC1 — "Body &amp; Richness" (38% of all info)</h3>
+          <p style="font-size:.75rem">Blends alcohol, density, sulphates. High score = bold, full-bodied wine.</p>
+          <div style="height:.5px;background:rgba(255,255,255,.1);margin:.38rem 0"></div>
+          <h3 style="color:#7ec8be;font-size:.78rem">PC2 — "Freshness &amp; Acidity" (22% of all info)</h3>
+          <p style="font-size:.75rem">Blends fixed acidity, pH, citric acid. High score = tangy, bright wine.</p>
+          <div style="height:.5px;background:rgba(255,255,255,.1);margin:.38rem 0"></div>
+          <h3 style="color:#aab8c4;font-size:.78rem">PC3 — "Preservation" (14% of all info)</h3>
+          <p style="font-size:.75rem">Blends sulphur dioxide, chlorides. Related to stabilisation.</p>
+          <div style="height:.5px;background:rgba(255,255,255,.1);margin:.38rem 0"></div>
+          <p style="font-size:.73rem;color:rgba(255,255,255,.52)">3 components → 74% of all information from 12 variables.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- FORMAL DEFINITION — after intuition -->
+    <div class="dark-box" style="margin:0">
+      <h3 style="color:#e8a06a">Formal definition — now that you have the intuition</h3>
+      <p>PCA is a <strong style="color:#fff">dimensionality reduction technique</strong>. Given a dataset with <strong style="color:#e8a06a">n variables</strong>, PCA finds a new set of <strong style="color:#e8a06a">k ≤ n axes</strong> — the principal components — satisfying two properties: <strong style="color:#fff">(1)</strong> every component is completely uncorrelated with every other (no redundant information shared between them), and <strong style="color:#fff">(2)</strong> they are ranked so the first component captures the most variation in the data, the second the next most, and so on. Keeping only the first few components gives a faithful, compact summary of the original high-dimensional data.</p>
+    </div>
+  </div>
+</div>
+
+
+
+<!-- PAGE 3: DOT PRODUCTS AND PROJECTION -->
+<div class="page">
+  <div class="page-band" style="background:#1c1c1c">
+    <span class="kicker" style="color:rgba(255,255,255,.38)">Chapter 02</span>
+    <h2 style="color:#fff">Dot Products and Projection — The Two Tools You Need</h2>
+    <p style="color:rgba(255,255,255,.65)">Everything in PCA's math rests on these two ideas. Understand them and the derivation will feel natural.</p>
+  </div>
+
+  <div class="page-body">
+    <div class="two-col" style="margin-bottom:.85rem">
+      <div>
+        <h3>Tool 1 — The dot product</h3>
+        <p>Given two vectors <strong>u</strong> and <strong>v</strong>, multiply corresponding entries and sum:</p>
+        <div class="math-block">u · v = u₁v₁ + u₂v₂ + ··· + uₙvₙ</div>
+        <p>Geometrically: measures <em>how much two vectors point in the same direction</em>. If perpendicular (90°) → dot product is zero. If parallel → dot product equals the product of their lengths.</p>
+        <div class="math-block">u · v = |u| |v| cos θ<span class="comment">θ = angle between the vectors</span></div>
+        <div class="diagram-wrap" style="margin-top:.55rem">
+          <svg viewBox="0 0 185 98" xmlns="http://www.w3.org/2000/svg" style="width:100%">
+            <defs>
+              <marker id="mu1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#b34a1e" stroke-width="1.5"/></marker>
+              <marker id="mu2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#1c3553" stroke-width="1.5"/></marker>
+            </defs>
+            <text x="40" y="10" text-anchor="middle" font-size="6.5" fill="#c0392b" font-family="'IBM Plex Sans',sans-serif">Small dot product</text>
+            <circle cx="18" cy="76" r="1.8" fill="#888"/>
+            <line x1="18" y1="76" x2="72" y2="76" stroke="#b34a1e" stroke-width="1.7" marker-end="url(#mu1)"/>
+            <text x="75" y="80" font-size="8" fill="#b34a1e" font-family="'IBM Plex Mono',monospace">u</text>
+            <line x1="18" y1="76" x2="25" y2="20" stroke="#1c3553" stroke-width="1.7" marker-end="url(#mu2)"/>
+            <text x="27" y="16" font-size="8" fill="#1c3553" font-family="'IBM Plex Mono',monospace">v</text>
+            <path d="M 38 76 A 20 20 0 0 0 24 55" fill="none" stroke="#888" stroke-width="1"/>
+            <text x="42" y="62" font-size="7" fill="#888" font-family="'IBM Plex Sans',sans-serif">θ large</text>
+            <text x="40" y="92" text-anchor="middle" font-size="6" fill="#c0392b" font-family="'IBM Plex Sans',sans-serif">mostly perpendicular</text>
+
+            <text x="145" y="10" text-anchor="middle" font-size="6.5" fill="#14796a" font-family="'IBM Plex Sans',sans-serif">Large dot product</text>
+            <circle cx="100" cy="76" r="1.8" fill="#888"/>
+            <line x1="100" y1="76" x2="180" y2="76" stroke="#b34a1e" stroke-width="1.7" marker-end="url(#mu1)"/>
+            <line x1="100" y1="76" x2="170" y2="28" stroke="#1c3553" stroke-width="1.7" marker-end="url(#mu2)"/>
+            <path d="M 126 76 A 22 22 0 0 0 123 55" fill="none" stroke="#888" stroke-width="1"/>
+            <text x="126" y="62" font-size="7" fill="#888" font-family="'IBM Plex Sans',sans-serif">θ small</text>
+            <text x="145" y="92" text-anchor="middle" font-size="6" fill="#14796a" font-family="'IBM Plex Sans',sans-serif">mostly aligned</text>
+          </svg>
+          <p class="diagram-caption">Left: vectors mostly perpendicular → small dot product. Right: vectors nearly aligned → large dot product.</p>
+        </div>
+      </div>
+
+      <div>
+        <h3>Tool 2 — Projection onto an axis</h3>
+        <p>Projecting point <strong>x</strong> onto unit vector <strong>v</strong>: <em>"Where does x land if we drop a perpendicular to the line v?"</em> The answer is:</p>
+        <div class="math-block">projection = vᵀx<span class="comment">A single scalar — one number per wine. This is the wine's PC score.</span></div>
+        <p>In wine terms: PC1 direction is <strong>v</strong> (a 12-dimensional vector of weights). Each wine's 12 measurements are <strong>x</strong>. The dot product <span style="font-family:'IBM Plex Mono',monospace;font-size:.78rem">vᵀx</span> gives the wine's "body score."</p>
+        <div class="diagram-wrap" style="margin-top:.55rem">
+          <svg viewBox="0 0 185 98" xmlns="http://www.w3.org/2000/svg" style="width:100%">
+            <defs>
+              <marker id="mpj" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#14796a" stroke-width="1.5"/></marker>
+              <marker id="max" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#b34a1e" stroke-width="1.5"/></marker>
+            </defs>
+            <line x1="8" y1="78" x2="175" y2="78" stroke="#b34a1e" stroke-width="2" marker-end="url(#max)"/>
+            <text x="178" y="82" font-size="8" fill="#b34a1e" font-family="'IBM Plex Mono',monospace" font-weight="600">v</text>
+            <circle cx="106" cy="30" r="4.8" fill="#1c3553"/>
+            <text x="114" y="28" font-size="8" fill="#1c3553" font-family="'IBM Plex Mono',monospace" font-weight="600">x</text>
+            <line x1="106" y1="30" x2="106" y2="78" stroke="#999" stroke-width="1" stroke-dasharray="4 3"/>
+            <rect x="100" y="72" width="6" height="6" fill="none" stroke="#999" stroke-width=".7"/>
+            <circle cx="106" cy="78" r="4.8" fill="#b34a1e"/>
+            <line x1="106" y1="36" x2="106" y2="71" stroke="#14796a" stroke-width="1.2" stroke-dasharray="3 2" marker-end="url(#mpj)"/>
+            <text x="116" y="56" font-size="7" fill="#14796a" font-family="'IBM Plex Sans',sans-serif" font-style="italic">project</text>
+            <text x="106" y="94" text-anchor="middle" font-size="7.5" fill="#b34a1e" font-family="'IBM Plex Mono',monospace">vᵀx = PC score</text>
+            <text x="14" y="74" font-size="7" fill="#888" font-family="'IBM Plex Sans',sans-serif">O</text>
+          </svg>
+          <p class="diagram-caption">Drop a perpendicular from x to the v axis. Where it lands (the orange dot) is vᵀx — the wine's coordinate on this principal component.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="two-col">
+      <div>
+        <h3>Why spread matters for information</h3>
+        <p> Remember, PC1, let’s say “body score” is a linear combination of all our original variables. For example PC1 = 0.4·alcohol + 0.5·density + 0.2·acidity + 0.1·pH + 0.1·sulphates. We project each of the data points on PC1 to find out where it lies on the “body score” scale, as a way of comparing the different points. </p>
+        <p>When we project many wines onto an axis, we want them to stay <strong>spread out</strong>. If wines collapse onto the same point, we can no longer distinguish them — information is lost. The best axis is the one that keeps wines most separated after projection.</p>
+        <div class="note-box">
+          <span class="note-label">⚠ Important distinction</span>
+          <p>Maximum spread does <strong>not</strong> mean "most important" in a real-world sense. It means the axis of greatest statistical variation. PC1 might not predict wine quality — it's the axis wines vary along most, not necessarily the axis most relevant to your goal.</p>
+        </div>
+      </div>
+      <div class="diagram-wrap">
+        <div class="diagram-label">Spread vs collision — same wines, two axes</div>
+        <svg viewBox="0 0 195 106" xmlns="http://www.w3.org/2000/svg" style="width:100%">
+          <defs>
+            <marker id="mbad" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#c0392b" stroke-width="1.5"/></marker>
+            <marker id="mgood" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#14796a" stroke-width="1.5"/></marker>
+          </defs>
+          <text x="44" y="10" text-anchor="middle" font-size="6.5" fill="#c0392b" font-family="'IBM Plex Sans',sans-serif" font-weight="600">Poor axis — collision</text>
+          <line x1="44" y1="95" x2="44" y2="16" stroke="#c0392b" stroke-width="1.7" marker-end="url(#mbad)"/>
+          <circle cx="58" cy="82" r="2.8" fill="#1c3553" opacity=".6"/><circle cx="70" cy="72" r="2.8" fill="#1c3553" opacity=".6"/>
+          <circle cx="82" cy="62" r="2.8" fill="#b34a1e" opacity=".8"/><circle cx="66" cy="73" r="2.8" fill="#1c3553" opacity=".6"/>
+          <circle cx="78" cy="63" r="2.8" fill="#14796a" opacity=".7"/><circle cx="90" cy="53" r="2.8" fill="#1c3553" opacity=".6"/>
+          <line x1="58" y1="82" x2="44" y2="82" stroke="#ddd" stroke-width=".7" stroke-dasharray="2 2"/>
+          <line x1="70" y1="72" x2="44" y2="72" stroke="#ddd" stroke-width=".7" stroke-dasharray="2 2"/>
+          <line x1="82" y1="62" x2="44" y2="62" stroke="#ddd" stroke-width=".7" stroke-dasharray="2 2"/>
+          <line x1="66" y1="73" x2="44" y2="73" stroke="#ddd" stroke-width=".7" stroke-dasharray="2 2"/>
+          <line x1="78" y1="63" x2="44" y2="63" stroke="#ddd" stroke-width=".7" stroke-dasharray="2 2"/>
+          <line x1="90" y1="53" x2="44" y2="53" stroke="#ddd" stroke-width=".7" stroke-dasharray="2 2"/>
+          <circle cx="44" cy="82" r="3.2" fill="#c0392b" opacity=".85"/><circle cx="44" cy="73" r="3.2" fill="#c0392b" opacity=".85"/>
+          <circle cx="44" cy="62" r="3.2" fill="#c0392b" opacity=".85"/><circle cx="44" cy="63" r="3.2" fill="#c0392b" opacity=".85"/>
+          <text x="44" y="104" text-anchor="middle" font-size="6" fill="#c0392b" font-family="'IBM Plex Sans',sans-serif">wines pile up</text>
+
+          <text x="150" y="10" text-anchor="middle" font-size="6.5" fill="#14796a" font-family="'IBM Plex Sans',sans-serif" font-weight="600">PC1 — maximum spread</text>
+          <line x1="104" y1="96" x2="192" y2="28" stroke="#14796a" stroke-width="1.7" marker-end="url(#mgood)"/>
+          <circle cx="116" cy="83" r="2.8" fill="#1c3553" opacity=".6"/><circle cx="128" cy="73" r="2.8" fill="#1c3553" opacity=".6"/>
+          <circle cx="140" cy="63" r="2.8" fill="#b34a1e" opacity=".8"/><circle cx="124" cy="74" r="2.8" fill="#1c3553" opacity=".6"/>
+          <circle cx="136" cy="64" r="2.8" fill="#14796a" opacity=".7"/><circle cx="148" cy="54" r="2.8" fill="#1c3553" opacity=".6"/>
+          <line x1="116" y1="83" x2="110" y2="88" stroke="#ddd" stroke-width=".7" stroke-dasharray="2 2"/>
+          <line x1="128" y1="73" x2="122" y2="79" stroke="#ddd" stroke-width=".7" stroke-dasharray="2 2"/>
+          <line x1="140" y1="63" x2="134" y2="70" stroke="#ddd" stroke-width=".7" stroke-dasharray="2 2"/>
+          <line x1="124" y1="74" x2="118" y2="80" stroke="#ddd" stroke-width=".7" stroke-dasharray="2 2"/>
+          <line x1="136" y1="64" x2="130" y2="71" stroke="#ddd" stroke-width=".7" stroke-dasharray="2 2"/>
+          <line x1="148" y1="54" x2="142" y2="61" stroke="#ddd" stroke-width=".7" stroke-dasharray="2 2"/>
+          <circle cx="110" cy="88" r="3.2" fill="#14796a" opacity=".85"/><circle cx="122" cy="79" r="3.2" fill="#14796a" opacity=".85"/>
+          <circle cx="134" cy="70" r="3.2" fill="#14796a" opacity=".85"/><circle cx="118" cy="80" r="3.2" fill="#14796a" opacity=".85"/>
+          <circle cx="130" cy="71" r="3.2" fill="#14796a" opacity=".85"/><circle cx="142" cy="61" r="3.2" fill="#14796a" opacity=".85"/>
+          <text x="150" y="104" text-anchor="middle" font-size="6" fill="#14796a" font-family="'IBM Plex Sans',sans-serif">wines stay distinct</text>
+        </svg>
+        <p class="diagram-caption">Left axis causes collision — wines indistinguishable. PC1 keeps them separated — maximum information retained.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 4: DIMENSIONALITY + THE BIG IDEA WITH CLOUD VISUAL -->
+<div class="page">
+  <div class="page-band" style="background:var(--sand);border-bottom:2px solid var(--gold)">
+    <span class="kicker">Chapter 03</span>
+    <h2>The Dimensionality Problem — and PCA's Solution</h2>
+    <p style="color:var(--muted)">We can visualise 1D, 2D, and 3D data. Beyond that, we're lost. Here's how PCA solves it.</p>
+  </div>
+
+  <div class="page-body">
+    <h3 style="margin-bottom:.65rem">What we can — and cannot — see</h3>
+    <div class="three-col" style="margin-bottom:.85rem">
+
+      <div class="diagram-wrap">
+        <div class="diagram-label" style="color:var(--teal)">1 variable — 1D</div>
+        <svg viewBox="0 0 148 68" xmlns="http://www.w3.org/2000/svg" style="width:100%">
+          <line x1="8" y1="33" x2="136" y2="33" stroke="#ccc" stroke-width="1"/>
+          <polygon points="136,33 130,29 130,37" fill="#ccc"/>
+          <text x="140" y="37" font-size="6.5" fill="#999" font-family="'IBM Plex Mono',monospace">alc.</text>
+          <circle cx="20" cy="33" r="3.2" fill="#14796a" opacity=".65"/><circle cx="33" cy="33" r="3.2" fill="#14796a" opacity=".65"/>
+          <circle cx="46" cy="33" r="3.2" fill="#14796a" opacity=".65"/><circle cx="60" cy="33" r="3.2" fill="#14796a" opacity=".65"/>
+          <circle cx="72" cy="33" r="3.2" fill="#b34a1e" opacity=".85"/><circle cx="85" cy="33" r="3.2" fill="#14796a" opacity=".65"/>
+          <circle cx="98" cy="33" r="3.2" fill="#14796a" opacity=".65"/><circle cx="112" cy="33" r="3.2" fill="#14796a" opacity=".65"/>
+          <circle cx="125" cy="33" r="3.2" fill="#b34a1e" opacity=".85"/>
+          <text x="74" y="55" text-anchor="middle" font-size="6.5" fill="#14796a" font-family="'IBM Plex Sans',sans-serif" font-weight="600">Easy to read ✓</text>
+          <text x="74" y="64" text-anchor="middle" font-size="5.8" fill="#999" font-family="'IBM Plex Sans',sans-serif">Only 1 measurement at once</text>
+        </svg>
+        <p class="diagram-caption">A single axis shows one wine measurement at a time. We're ignoring the other 11.</p>
+      </div>
+
+      <div class="diagram-wrap">
+        <div class="diagram-label" style="color:var(--navy)">2 variables — 2D</div>
+        <svg viewBox="0 0 148 68" xmlns="http://www.w3.org/2000/svg" style="width:100%">
+          <line x1="14" y1="58" x2="140" y2="58" stroke="#ccc" stroke-width="1"/>
+          <line x1="14" y1="58" x2="14" y2="6" stroke="#ccc" stroke-width="1"/>
+          <polygon points="140,58 134,54 134,62" fill="#ccc"/>
+          <polygon points="14,6 10,13 18,13" fill="#ccc"/>
+          <text x="142" y="61" font-size="5.5" fill="#999" font-family="'IBM Plex Mono',monospace">alc</text>
+          <text x="2" y="5" font-size="5.5" fill="#999" font-family="'IBM Plex Mono',monospace">pH</text>
+          <circle cx="28" cy="52" r="2.6" fill="#1c3553" opacity=".6"/><circle cx="40" cy="45" r="2.6" fill="#1c3553" opacity=".6"/>
+          <circle cx="53" cy="39" r="2.6" fill="#b34a1e" opacity=".85"/><circle cx="66" cy="33" r="2.6" fill="#1c3553" opacity=".6"/>
+          <circle cx="79" cy="27" r="2.6" fill="#1c3553" opacity=".6"/><circle cx="92" cy="21" r="2.6" fill="#b34a1e" opacity=".85"/>
+          <circle cx="105" cy="16" r="2.6" fill="#1c3553" opacity=".6"/><circle cx="118" cy="10" r="2.6" fill="#1c3553" opacity=".6"/>
+          <circle cx="36" cy="48" r="2.2" fill="#14796a" opacity=".55"/><circle cx="62" cy="36" r="2.2" fill="#14796a" opacity=".55"/>
+          <circle cx="88" cy="24" r="2.2" fill="#14796a" opacity=".55"/><circle cx="114" cy="13" r="2.2" fill="#14796a" opacity=".55"/>
+          <text x="78" y="66" text-anchor="middle" font-size="6.5" fill="#1c3553" font-family="'IBM Plex Sans',sans-serif" font-weight="600">Scatter plot ✓</text>
+        </svg>
+        <p class="diagram-caption">Two measurements plotted against each other. We see one relationship clearly.</p>
+      </div>
+
+      <div class="diagram-wrap">
+        <div class="diagram-label" style="color:var(--rust)">3 variables — 3D limit</div>
+        <svg viewBox="0 0 148 68" xmlns="http://www.w3.org/2000/svg" style="width:100%">
+          <line x1="38" y1="56" x2="140" y2="56" stroke="#ccc" stroke-width="1"/>
+          <line x1="38" y1="56" x2="38" y2="8" stroke="#ccc" stroke-width="1"/>
+          <line x1="38" y1="56" x2="10" y2="66" stroke="#ccc" stroke-width="1" stroke-dasharray="3 2"/>
+          <polygon points="140,56 134,52 134,60" fill="#ccc"/><polygon points="38,8 34,14 42,14" fill="#ccc"/>
+          <polygon points="10,66 16,61 20,68" fill="#ccc"/>
+          <text x="142" y="59" font-size="5" fill="#999" font-family="'IBM Plex Mono',monospace">alc</text>
+          <text x="32" y="6" font-size="5" fill="#999" font-family="'IBM Plex Mono',monospace">pH</text>
+          <text x="2" y="68" font-size="5" fill="#999" font-family="'IBM Plex Mono',monospace">dens</text>
+          <circle cx="58" cy="48" r="2.6" fill="#1c3553" opacity=".5"/><circle cx="74" cy="40" r="2.3" fill="#b34a1e" opacity=".7"/>
+          <circle cx="90" cy="33" r="2.6" fill="#1c3553" opacity=".5"/><circle cx="108" cy="26" r="2.3" fill="#1c3553" opacity=".5"/>
+          <circle cx="52" cy="36" r="2.2" fill="#14796a" opacity=".5"/><circle cx="70" cy="28" r="2.6" fill="#1c3553" opacity=".5"/>
+          <circle cx="88" cy="21" r="2.2" fill="#b34a1e" opacity=".7"/><circle cx="46" cy="44" r="1.9" fill="#14796a" opacity=".4"/>
+          <circle cx="66" cy="20" r="1.9" fill="#1c3553" opacity=".4"/>
+          <text x="78" y="66" text-anchor="middle" font-size="6.5" fill="#b34a1e" font-family="'IBM Plex Sans',sans-serif" font-weight="600">Hard to read ⚠</text>
+        </svg>
+        <p class="diagram-caption">Three measurements — our practical limit. Already difficult to interpret.</p>
+      </div>
+    </div>
+
+    <div class="note-box" style="margin-bottom:.8rem">
+      <span class="note-label">The wall with 12 variables</span>
+      <p>To compare every pair of our 12 wine variables, we'd need <strong>66 separate scatter plots</strong>. Even then, we'd miss patterns involving three or more variables simultaneously. PCA solves this — it compresses all 12 dimensions into 2–3 new summary axes.</p>
+    </div>
+
+    <div class="divider"></div>
+    <h3 style="margin-bottom:.65rem">PCA's answer: find the axes of the data cloud</h3>
+
+    <div class="two-col">
+      <div>
+        <p>Think of your data points as a <strong>cloud of dots in space</strong>. Even in 12 dimensions, that cloud has a clear shape — elongated in some directions, compressed in others. PCA finds the axes of that shape.</p>
+        <p>PC1 is the <strong>longest axis of the cloud</strong> — the direction the data is most stretched along. (Projecting points onto it keeps the data most spread out) PC2 is perpendicular to PC1, to capture information that is not captured by PC1 at all. PCA asks: <em>"How can we arrange these points onto a line such that we retain the most information?"</em></p>
+        <div class="pull-quote">
+          <p>"PCA takes all your original variables, combines them in a smart way, and produces new uncorrelated variables ranked from most to least important. Restrict yourself to the first few and you get a faithful summary."</p>
+        </div>
+        <p>After projecting onto PC1, each wine gets a single "body score." Wines that were different on multiple measurements are still far apart — we've kept the important variation while dropping a dimension.</p>
+      </div>
+
+      <!-- MAIN CLOUD VISUAL: scatter cloud + PC axes + projection -->
+      <div class="diagram-wrap">
+        <div class="diagram-label">Data cloud with PC axes, and projection onto PC1</div>
+        <svg viewBox="0 0 215 188" xmlns="http://www.w3.org/2000/svg" style="width:100%">
+          <defs>
+            <marker id="mpc1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#b34a1e" stroke-width="1.5"/></marker>
+            <marker id="mpc2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#1c3553" stroke-width="1.5"/></marker>
+          </defs>
+
+          <!-- top label -->
+          <text x="107" y="11" text-anchor="middle" font-size="7" fill="#888" font-family="'IBM Plex Sans',sans-serif" font-weight="600">2D scatter — wine data (alcohol vs density)</text>
+
+          <!-- data cloud — elongated diagonally -->
+          <circle cx="44" cy="110" r="2.8" fill="#14796a" opacity=".52"/><circle cx="55" cy="102" r="2.8" fill="#1c3553" opacity=".52"/>
+          <circle cx="50" cy="117" r="2.8" fill="#14796a" opacity=".52"/><circle cx="66" cy="94" r="2.8" fill="#1c3553" opacity=".52"/>
+          <circle cx="60" cy="106" r="2.8" fill="#1c3553" opacity=".52"/><circle cx="74" cy="88" r="2.8" fill="#14796a" opacity=".52"/>
+          <circle cx="70" cy="98" r="2.8" fill="#1c3553" opacity=".52"/><circle cx="82" cy="82" r="2.8" fill="#14796a" opacity=".52"/>
+          <circle cx="78" cy="92" r="2.8" fill="#1c3553" opacity=".52"/><circle cx="90" cy="88" r="2.8" fill="#14796a" opacity=".52"/>
+          <circle cx="94" cy="76" r="2.8" fill="#1c3553" opacity=".52"/><circle cx="90" cy="86" r="3.2" fill="#b34a1e" opacity=".85"/>
+          <circle cx="102" cy="70" r="2.8" fill="#1c3553" opacity=".52"/><circle cx="98" cy="80" r="2.8" fill="#14796a" opacity=".52"/>
+          <circle cx="110" cy="66" r="2.8" fill="#1c3553" opacity=".52"/><circle cx="106" cy="76" r="2.8" fill="#1c3553" opacity=".52"/>
+          <circle cx="118" cy="60" r="2.8" fill="#14796a" opacity=".52"/><circle cx="114" cy="70" r="2.8" fill="#1c3553" opacity=".52"/>
+          <circle cx="126" cy="56" r="2.8" fill="#1c3553" opacity=".52"/><circle cx="122" cy="66" r="3.2" fill="#b34a1e" opacity=".85"/>
+          <circle cx="134" cy="50" r="2.8" fill="#1c3553" opacity=".52"/><circle cx="130" cy="60" r="2.8" fill="#14796a" opacity=".52"/>
+          <circle cx="142" cy="46" r="2.8" fill="#1c3553" opacity=".52"/><circle cx="138" cy="56" r="2.8" fill="#1c3553" opacity=".52"/>
+          <circle cx="150" cy="42" r="2.8" fill="#14796a" opacity=".52"/><circle cx="146" cy="52" r="2.8" fill="#1c3553" opacity=".52"/>
+          <circle cx="158" cy="38" r="2.8" fill="#1c3553" opacity=".52"/><circle cx="165" cy="34" r="3.2" fill="#b34a1e" opacity=".85"/>
+          <circle cx="162" cy="46" r="2.8" fill="#14796a" opacity=".52"/><circle cx="172" cy="30" r="2.8" fill="#1c3553" opacity=".52"/>
+
+          <!-- PC1 — long diagonal axis -->
+          <line x1="36" y1="120" x2="186" y2="22" stroke="#b34a1e" stroke-width="2.2" marker-end="url(#mpc1)"/>
+          <text x="191" y="18" font-size="8" fill="#b34a1e" font-family="'IBM Plex Mono',monospace" font-weight="600">PC1</text>
+          <text x="24" y="126" font-size="6" fill="#b34a1e" font-family="'IBM Plex Sans',sans-serif">max spread</text>
+
+          <!-- PC2 — perpendicular, shorter -->
+          <line x1="97" y1="30" x2="114" y2="118" stroke="#1c3553" stroke-width="1.8" marker-end="url(#mpc2)"/>
+          <text x="116" y="126" font-size="8" fill="#1c3553" font-family="'IBM Plex Mono',monospace" font-weight="600">PC2</text>
+          <text x="116" y="135" font-size="6" fill="#1c3553" font-family="'IBM Plex Sans',sans-serif">min spread</text>
+
+          <!-- right-angle marker -->
+          <path d="M103 71 L109 63 L101 58 L95 66 Z" fill="none" stroke="#888" stroke-width=".75"/>
+
+          <!-- projection separator -->
+          <line x1="8" y1="157" x2="207" y2="157" stroke="#ccc" stroke-width=".5" stroke-dasharray="3 2"/>
+          <text x="107" y="150" text-anchor="middle" font-size="6.5" fill="#888" font-family="'IBM Plex Sans',sans-serif" font-weight="600">After projecting onto PC1 → 1D</text>
+
+          <!-- PC1 axis line at bottom -->
+          <line x1="16" y1="164" x2="198" y2="164" stroke="#b34a1e" stroke-width="2" marker-end="url(#mpc1)"/>
+          <!-- projected dots — well spread -->
+          <circle cx="30" cy="164" r="3.2" fill="#14796a" opacity=".7"/>
+          <circle cx="46" cy="164" r="3.2" fill="#1c3553" opacity=".7"/>
+          <circle cx="62" cy="164" r="3.2" fill="#14796a" opacity=".7"/>
+          <circle cx="78" cy="164" r="3.2" fill="#1c3553" opacity=".7"/>
+          <circle cx="94" cy="164" r="3.5" fill="#b34a1e" opacity=".9"/>
+          <circle cx="110" cy="164" r="3.2" fill="#14796a" opacity=".7"/>
+          <circle cx="126" cy="164" r="3.5" fill="#b34a1e" opacity=".9"/>
+          <circle cx="142" cy="164" r="3.2" fill="#1c3553" opacity=".7"/>
+          <circle cx="158" cy="164" r="3.2" fill="#14796a" opacity=".7"/>
+          <circle cx="174" cy="164" r="3.5" fill="#b34a1e" opacity=".9"/>
+
+          <text x="26" y="180" font-size="6" fill="#888" font-family="'IBM Plex Sans',sans-serif">light-bodied</text>
+          <text x="188" y="180" text-anchor="end" font-size="6" fill="#888" font-family="'IBM Plex Sans',sans-serif">full-bodied</text>
+        </svg>
+        <p class="diagram-caption">Top: the data cloud with PC1 (long axis, most spread) and PC2 (short, perpendicular). The right-angle marker confirms they are orthogonal. Bottom: projecting all wines onto PC1 gives one number per wine — wines stay well-separated.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 5: MATHEMATICAL DERIVATION -->
+<div class="page">
+  <div class="page-band" style="background:var(--teal)">
+    <span class="kicker" style="color:rgba(255,255,255,.48)">Chapter 04</span>
+    <h2 style="color:#fff">The Mathematical Derivation</h2>
+    <p style="color:rgba(255,255,255,.8)">We want to find vector v maximising spread. Here is the complete chain, every step explained.</p>
+  </div>
+
+  <div class="page-body">
+    <p>Let <strong>v</strong> be the unit vector for the principal component we seek. Let <strong>x</strong> be a wine's 12-dimensional measurement vector. The projection (PC score) is <span style="font-family:'IBM Plex Mono',monospace">vᵀx</span>.</p>
+
+    <h3 style="margin-top:.65rem;margin-bottom:.4rem">From "want big spread" to the covariance matrix</h3>
+    <div class="math-chain">
+      <div class="step"><span class="eq">|vᵀx| large</span><span class="why">We want projected values to have large magnitude — wines spread far from the centre.</span></div>
+      <div class="step"><span class="eq">(vᵀx)² large</span><span class="why">Squaring removes the absolute value and is easier to work with. (vᵀx)² is the amount of information in x after projection onto v.</span></div>
+      <div class="step"><span class="eq">(vᵀx)(xᵀv) large</span><span class="why">A scalar squared equals itself times its transpose: (vᵀx)² = (vᵀx)(xᵀv). Both expressions are identical scalars.</span></div>
+      <div class="step"><span class="eq">vᵀ(xxᵀ)v large</span><span class="why">Rearranging using associativity of matrix multiplication. x now appears as the outer product xxᵀ, a matrix.</span></div>
+    </div>
+
+    <h3 style="margin-top:.7rem;margin-bottom:.4rem">Why we must subtract the mean</h3>
+    <div class="two-col">
+      <div>
+        <p>We want large <em>variance</em> of projections, not large absolute magnitude. Without mean subtraction, a direction pointing toward wines with high absolute values (e.g. very alcoholic wines) would score well, even if those wines are all similar to each other. We'd be finding the direction of the data's location, not its spread.</p>
+        <p>Subtracting mean vector <strong>m</strong> centres the cloud at the origin. Now maximising projection magnitude = maximising variance.</p>
+        <div class="note-box">
+          <span class="note-label">Wine example</span>
+          <p>Mean alcohol = 10.4%. Wine at 12% → deviation +1.6. Wine at 9% → deviation −1.4. We measure how unusual a wine is, not how alcoholic it is absolutely.</p>
+        </div>
+      </div>
+      <div>
+        <div class="math-chain">
+          <div class="step"><span class="eq">vᵀ(x−m)(x−m)ᵀv</span><span class="why">Replace x with (x−m). Squared projection after mean subtraction — for a single wine.</span></div>
+          <div class="step"><span class="eq">E{vᵀ(x−m)(x−m)ᵀv}</span><span class="why">Take the expectation (average) over all 1,599 wines. We want large spread on average, not just for one wine.</span></div>
+          <div class="step"><span class="eq">vᵀ E{(x−m)(x−m)ᵀ} v</span><span class="why">Pull v outside the expectation — v is a fixed direction vector, not random.</span></div>
+          <div class="step" style="background:#d4e8e0;border-radius:.3rem;margin-top:.18rem">
+            <span class="eq" style="color:#0b5248;font-weight:600">vᵀCv → maximise</span>
+            <span class="why">Where <strong>C = E{(x−m)(x−m)ᵀ}</strong> is the covariance matrix. This is our final objective.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- PAGE 6: LAGRANGE MULTIPLIERS -->
+<div class="page">
+  <div class="page-band" style="background:var(--gold)">
+    <span class="kicker" style="color:rgba(255,255,255,.52)">Chapter 05</span>
+    <h2 style="color:#fff">Lagrange Multipliers — Constrained Optimisation</h2>
+    <p style="color:rgba(255,255,255,.85)">We want to maximise vᵀCv. But without a constraint, v can grow infinitely large. We need to fix v to length 1.</p>
+  </div>
+
+  <div class="page-body">
+    <div class="two-col" style="margin-bottom:.85rem">
+      <div>
+        <h3>Why we need a constraint</h3>
+        <p>If we maximise <span style="font-family:'IBM Plex Mono',monospace">vᵀCv</span> freely, the solution is trivial: just scale v to infinity and the objective grows forever. We must restrict v to be a <strong>unit vector</strong> — length exactly 1.</p>
+        <div class="math-block">Constraint: vᵀv = 1<span class="comment">Equivalent to |v| = 1</span></div>
+
+        <h3 style="margin-top:.75rem">What is a Lagrange multiplier?</h3>
+        <p>Lagrange's technique handles "maximise f(v) subject to g(v) = 0" by combining both into one problem. We introduce a scalar λ (the Lagrange multiplier) and instead maximise the <em>Lagrangian</em>:</p>
+        <div class="math-block">L(v, λ) = f(v) − λ · g(v)</div>
+        <p>At the optimal v, the gradient of the objective and the gradient of the constraint must be parallel. λ captures this proportionality. Setting the derivative of L to zero gives the optimality condition.</p>
+        <div class="diagram-wrap" style="margin-top:.6rem">
+          <div class="diagram-label">Constrained optimisation — the tangency point</div>
+          <svg viewBox="0 0 185 125" xmlns="http://www.w3.org/2000/svg" style="width:100%">
+            <ellipse cx="92" cy="63" rx="78" ry="50" fill="none" stroke="#d4dfe8" stroke-width="1"/>
+            <ellipse cx="92" cy="63" rx="58" ry="37" fill="none" stroke="#b8cce0" stroke-width="1"/>
+            <ellipse cx="92" cy="63" rx="38" ry="24" fill="none" stroke="#8aaec8" stroke-width="1"/>
+            <ellipse cx="92" cy="63" rx="18" ry="12" fill="none" stroke="#5b90b0" stroke-width="1.4"/>
+            <circle cx="92" cy="63" r="52" fill="none" stroke="#c9862a" stroke-width="1.7" stroke-dasharray="4 3"/>
+            <circle cx="142" cy="37" r="5" fill="#c9862a"/>
+            <circle cx="142" cy="37" r="2.5" fill="#fff"/>
+            <text x="165" y="16" font-size="6.5" fill="#c9862a" font-family="'IBM Plex Sans',sans-serif" font-weight="600">constraint |v|=1</text>
+            <text x="148" y="33" font-size="6" fill="#c9862a" font-family="'IBM Plex Sans',sans-serif">optimum</text>
+            <text x="92" y="120" text-anchor="middle" font-size="6.5" fill="#5b90b0" font-family="'IBM Plex Sans',sans-serif">contours of vᵀCv</text>
+            <text x="92" y="8" text-anchor="middle" font-size="6" fill="#888" font-family="'IBM Plex Sans',sans-serif" font-style="italic">optimum: where constraint just touches a contour</text>
+          </svg>
+          <p class="diagram-caption">The optimal v is where the unit-sphere constraint is tangent to one of the objective contours.</p>
+        </div>
+      </div>
+
+      <div>
+        <h3>Applying Lagrange to PCA</h3>
+        <div class="math-chain">
+          <div class="step"><span class="eq">Maximise vᵀCv</span><span class="why">Our objective: the direction v of maximum projected variance in wine data.</span></div>
+          <div class="step"><span class="eq">Subject to vᵀv = 1</span><span class="why">v must be a unit vector.</span></div>
+          <div class="step"><span class="eq">L = vᵀCv − λ(vᵀv−1)</span><span class="why">The Lagrangian. λ is the multiplier that balances objective against constraint.</span></div>
+          <div class="step"><span class="eq">∂L/∂v = 2Cv − 2λv = 0</span><span class="why">Differentiate with respect to v and set to zero — first-order optimality condition.</span></div>
+          <div class="step" style="background:#1c3553;border-radius:.3rem;margin-top:.2rem">
+            <span class="eq" style="color:#e8a06a;font-weight:600">Cv = λv</span>
+            <span class="why" style="color:rgba(232,240,248,.8)">The eigenvalue equation. v is an eigenvector of C; λ is the eigenvalue.</span>
+          </div>
+        </div>
+
+        <div class="note-box" style="margin-top:.7rem">
+          <span class="note-label">Why the largest eigenvalue gives PC1</span>
+          <p>Substitute Cv = λv into the objective: <span style="font-family:'IBM Plex Mono',monospace">vᵀCv = vᵀ(λv) = λ(vᵀv) = λ·1 = λ</span>. The objective value <strong>equals</strong> the eigenvalue. To maximise variance captured, choose the eigenvector with the <strong>largest eigenvalue</strong>. That is PC1.</p>
+        </div>
+
+        <div class="dark-box" style="margin-top:.7rem">
+          <h3>The beautiful result</h3>
+          <p>We wanted to maximise variance along a direction. The answer: <strong style="color:#e8a06a">diagonalise the covariance matrix</strong>. Eigenvectors are the PC directions; eigenvalues tell you how much variance each captures. All the derivation leads to this clean linear algebra result.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- PAGE 7: THREE STEPS -->
+<div class="page">
+  <div class="page-band" style="background:var(--sand);border-bottom:2px solid var(--navy)">
+    <span class="kicker">Chapter 06</span>
+    <h2>Computing PCA: Three Concrete Steps</h2>
+    <p style="color:var(--muted)">The derivation tells us <em>what</em> to compute. These three steps tell us <em>how</em>. Every PCA implementation follows exactly this procedure.</p>
+  </div>
+
+  <div class="page-body">
+
+    <!-- Step 1 -->
+    <div style="display:flex;gap:.85rem;align-items:flex-start;padding-bottom:.8rem;border-bottom:.5px solid var(--border)">
+      <div class="step-badge" style="background:var(--rust);margin-top:.1rem">1</div>
+      <div style="flex:1">
+        <h3>Compute the mean vector and centre the data</h3>
+        <div class="two-col">
+          <div>
+            <p>Calculate the average of each variable across all 1,599 wines. Subtract this mean from every data point, placing the cloud at the origin.</p>
+            <div class="math-block">m = (1/N) Σᵢ xᵢ<span class="comment">Average each of the 12 variables across all N wines</span></div>
+            <div class="math-block">x̃ᵢ = xᵢ − m<span class="comment">Centred data. Use x̃ in all subsequent steps.</span></div>
+          </div>
+          <div style="background:var(--cream);border:1px solid var(--border);border-radius:.38rem;padding:.6rem .75rem">
+            <div style="font-size:.62rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#999;margin-bottom:.4rem">Wine dataset means</div>
+            <div style="display:flex;justify-content:space-between;padding:.2rem 0;border-bottom:.5px solid var(--border);font-size:.73rem"><span style="color:var(--muted)">Alcohol</span><span style="font-family:'IBM Plex Mono',monospace;color:var(--navy)">10.42%</span></div>
+            <div style="display:flex;justify-content:space-between;padding:.2rem 0;border-bottom:.5px solid var(--border);font-size:.73rem"><span style="color:var(--muted)">Density</span><span style="font-family:'IBM Plex Mono',monospace;color:var(--navy)">0.9967</span></div>
+            <div style="display:flex;justify-content:space-between;padding:.2rem 0;border-bottom:.5px solid var(--border);font-size:.73rem"><span style="color:var(--muted)">pH</span><span style="font-family:'IBM Plex Mono',monospace;color:var(--navy)">3.311</span></div>
+            <div style="display:flex;justify-content:space-between;padding:.2rem 0;font-size:.73rem"><span style="color:var(--muted)">Fixed acidity</span><span style="font-family:'IBM Plex Mono',monospace;color:var(--navy)">8.32 g/dm³</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2 -->
+    <div style="display:flex;gap:.85rem;align-items:flex-start;padding:.8rem 0;border-bottom:.5px solid var(--border)">
+      <div class="step-badge" style="background:var(--navy);margin-top:.1rem">2</div>
+      <div style="flex:1">
+        <h3>Compute the covariance matrix C</h3>
+        <div class="two-col">
+          <div>
+            <p>C is a <strong>12×12 symmetric matrix</strong>. Entry C[i, j] measures how variables i and j move together across wines. Diagonal entries are each variable's own variance.</p>
+            <div class="math-block">C = (1/N) Σᵢ x̃ᵢ x̃ᵢᵀ<span class="comment">Sum of outer products. Result: a 12×12 matrix encoding all correlations.</span></div>
+            <p style="font-size:.78rem">Key insight: C[alcohol, density] ≈ −0.50. This strong anti-correlation is what PCA will detect and bundle into a single component.</p>
+          </div>
+          <div class="diagram-wrap">
+            <div class="diagram-label">Covariance matrix heatmap (4×4 excerpt)</div>
+            <svg viewBox="0 0 170 92" xmlns="http://www.w3.org/2000/svg" style="width:100%">
+              <text x="46" y="11" text-anchor="middle" font-size="5.8" fill="#888" font-family="'IBM Plex Mono',monospace">alcohol</text>
+              <text x="78" y="11" text-anchor="middle" font-size="5.8" fill="#888" font-family="'IBM Plex Mono',monospace">density</text>
+              <text x="110" y="11" text-anchor="middle" font-size="5.8" fill="#888" font-family="'IBM Plex Mono',monospace">pH</text>
+              <text x="142" y="11" text-anchor="middle" font-size="5.8" fill="#888" font-family="'IBM Plex Mono',monospace">acidity</text>
+              <text x="17" y="30" text-anchor="end" font-size="5.8" fill="#888" font-family="'IBM Plex Mono',monospace">alcohol</text>
+              <text x="17" y="48" text-anchor="end" font-size="5.8" fill="#888" font-family="'IBM Plex Mono',monospace">density</text>
+              <text x="17" y="66" text-anchor="end" font-size="5.8" fill="#888" font-family="'IBM Plex Mono',monospace">pH</text>
+              <text x="17" y="84" text-anchor="end" font-size="5.8" fill="#888" font-family="'IBM Plex Mono',monospace">acidity</text>
+              <rect x="20" y="17" width="52" height="17" rx="2" fill="#1c3553" opacity=".8"/><text x="46" y="28" text-anchor="middle" font-size="6.2" fill="#fff" font-family="'IBM Plex Mono',monospace">+0.65</text>
+              <rect x="74" y="17" width="52" height="17" rx="2" fill="#b34a1e" opacity=".72"/><text x="100" y="28" text-anchor="middle" font-size="6.2" fill="#fff" font-family="'IBM Plex Mono',monospace">−0.50</text>
+              <rect x="128" y="17" width="17" height="17" rx="2" fill="#e8e0d0"/><text x="136" y="28" text-anchor="middle" font-size="6.2" fill="#888" font-family="'IBM Plex Mono',monospace">+0.1</text>
+              <rect x="147" y="17" width="20" height="17" rx="2" fill="#e8e0d0"/><text x="157" y="28" text-anchor="middle" font-size="6.2" fill="#888" font-family="'IBM Plex Mono',monospace">+0.2</text>
+              <rect x="20" y="36" width="52" height="17" rx="2" fill="#b34a1e" opacity=".72"/><text x="46" y="47" text-anchor="middle" font-size="6.2" fill="#fff" font-family="'IBM Plex Mono',monospace">−0.50</text>
+              <rect x="74" y="36" width="52" height="17" rx="2" fill="#1c3553" opacity=".75"/><text x="100" y="47" text-anchor="middle" font-size="6.2" fill="#fff" font-family="'IBM Plex Mono',monospace">+0.48</text>
+              <rect x="128" y="36" width="17" height="17" rx="2" fill="#e8e0d0"/><text x="136" y="47" text-anchor="middle" font-size="6.2" fill="#888" font-family="'IBM Plex Mono',monospace">−0.1</text>
+              <rect x="147" y="36" width="20" height="17" rx="2" fill="#e8e0d0"/><text x="157" y="47" text-anchor="middle" font-size="6.2" fill="#888" font-family="'IBM Plex Mono',monospace">+0.1</text>
+              <rect x="20" y="55" width="52" height="17" rx="2" fill="#e8e0d0"/><text x="46" y="66" text-anchor="middle" font-size="6.2" fill="#888" font-family="'IBM Plex Mono',monospace">+0.1</text>
+              <rect x="74" y="55" width="52" height="17" rx="2" fill="#e8e0d0"/><text x="100" y="66" text-anchor="middle" font-size="6.2" fill="#888" font-family="'IBM Plex Mono',monospace">−0.1</text>
+              <rect x="128" y="55" width="17" height="17" rx="2" fill="#1c3553" opacity=".42"/><text x="136" y="66" text-anchor="middle" font-size="6.2" fill="#fff" font-family="'IBM Plex Mono',monospace">+0.3</text>
+              <rect x="147" y="55" width="20" height="17" rx="2" fill="#e8e0d0"/><text x="157" y="66" text-anchor="middle" font-size="6.2" fill="#888" font-family="'IBM Plex Mono',monospace">+0.1</text>
+              <rect x="20" y="74" width="52" height="17" rx="2" fill="#e8e0d0"/><text x="46" y="85" text-anchor="middle" font-size="6.2" fill="#888" font-family="'IBM Plex Mono',monospace">+0.2</text>
+              <rect x="74" y="74" width="52" height="17" rx="2" fill="#e8e0d0"/><text x="100" y="85" text-anchor="middle" font-size="6.2" fill="#888" font-family="'IBM Plex Mono',monospace">+0.1</text>
+              <rect x="128" y="74" width="17" height="17" rx="2" fill="#e8e0d0"/><text x="136" y="85" text-anchor="middle" font-size="6.2" fill="#888" font-family="'IBM Plex Mono',monospace">+0.1</text>
+              <rect x="147" y="74" width="20" height="17" rx="2" fill="#1c3553" opacity=".38"/><text x="157" y="85" text-anchor="middle" font-size="6.2" fill="#fff" font-family="'IBM Plex Mono',monospace">+0.4</text>
+            </svg>
+            <p class="diagram-caption">Dark blue = strong positive covariance. Dark red = strong negative. PCA bundles these linked variables into one component.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3 -->
+    <div style="display:flex;gap:.85rem;align-items:flex-start;padding-top:.8rem">
+      <div class="step-badge" style="background:var(--teal);margin-top:.1rem">3</div>
+      <div style="flex:1">
+        <h3>Eigendecomposition of C</h3>
+        <p>Solve the eigenvalue equation for all eigenvectors and eigenvalues of C. Sort by eigenvalue, largest first. The eigenvectors are your principal component directions.</p>
+        <div class="math-block">Cv = λv &nbsp;→&nbsp; C = V Λ Vᵀ<span class="comment">V = columns are eigenvectors (PC directions). Λ = diagonal matrix of eigenvalues, sorted largest to smallest.</span></div>
+        <div class="note-box" style="margin-top:.5rem">
+          <span class="note-label">How many eigenpairs?</span>
+          <p>An n×n matrix has exactly <strong>n eigenvalue–eigenvector pairs</strong>. Our covariance matrix is <strong>12×12</strong> (one row/column per wine variable), so it has exactly <strong>12 pairs</strong> — one for each possible principal component direction. We then keep only the top k pairs with the largest eigenvalues.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- PAGE 8: ALL 12 EIGENVALUES + WHAT PCA TELLS YOU -->
+<div class="page">
+  <div class="page-band" style="background:#1c1c1c">
+    <span class="kicker" style="color:rgba(255,255,255,.38)">Chapter 07</span>
+    <h2 style="color:#fff">All 12 Eigenvalues — Ranking, Variance, and What PCA Tells You</h2>
+    <p style="color:rgba(255,255,255,.62)">The 12 eigenvalues rank the 12 components by importance. Here's how to read them and interpret the output.</p>
+  </div>
+
+  <div class="page-body">
+    <div class="two-col" style="margin-bottom:.82rem">
+      <div>
+        <h3>How eigenvalues measure importance</h3>
+        <p>Recall from the derivation: <span style="font-family:'IBM Plex Mono',monospace">vᵀCv = λ</span> at the optimum. The eigenvalue <em>is</em> the variance captured by that component. So each eigenvalue's share of the total gives exactly the percentage of information in that PC:</p>
+        <div class="math-block">% variance for PCₖ = λₖ / (λ₁ + λ₂ + ··· + λₙ)<span class="comment">Divide each eigenvalue by the sum of all eigenvalues</span></div>
+
+        <div class="dark-box">
+          <h3 style="margin-bottom:.38rem">Worked example: 5-variable dataset</h3>
+          <p style="font-size:.76rem">Suppose 5 eigenvalues are <span style="font-family:'IBM Plex Mono',monospace;color:#e8a06a">λ = [5, 4, 3, 2, 1]</span>, sum = 15:</p>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:.73rem;color:#e8f0f8;margin:.35rem 0;line-height:2">
+            PC1: 5/15 = <strong style="color:#e8a06a">33.3%</strong> &nbsp;|&nbsp; PC2: 4/15 = <strong style="color:#7ec8be">26.7%</strong><br>
+            PC3: 3/15 = <strong style="color:#aab8c4">20.0%</strong> &nbsp;|&nbsp; PC4: 2/15 = <strong style="color:#888">13.3%</strong><br>
+            PC5: 1/15 = <strong style="color:#666">6.7%</strong>
+          </div>
+          <p style="font-size:.74rem">PC1–PC3: (5+4+3)/15 = <strong style="color:#e8a06a">80%</strong> of all variance in 3 components.</p>
+          <p style="font-size:.74rem;margin-top:.3rem">Notice: the largest eigenvalue (5) corresponds to the most important component. <strong style="color:#fff">This is why we sort eigenvalues from largest to smallest</strong> — the ranking tells us which directions in the data are most informative.</p>
+        </div>
+      </div>
+
+      <div>
+        <h3>Wine dataset — all 12 eigenvalues</h3>
+        <p style="font-size:.78rem">Our 12×12 covariance matrix yields exactly 12 pairs. Sorted from most to least variance:</p>
+
+        <div class="bar-row"><span class="bar-label">PC1</span><div class="bar-track"><div class="bar-fill" style="width:38%;background:var(--rust)"></div></div><span class="bar-pct">38.2%</span></div>
+        <div class="bar-row"><span class="bar-label">PC2</span><div class="bar-track"><div class="bar-fill" style="width:22%;background:var(--navy)"></div></div><span class="bar-pct">22.0%</span></div>
+        <div class="bar-row"><span class="bar-label">PC3</span><div class="bar-track"><div class="bar-fill" style="width:14%;background:var(--teal)"></div></div><span class="bar-pct">14.1%</span></div>
+        <div class="bar-row"><span class="bar-label">PC4</span><div class="bar-track"><div class="bar-fill" style="width:8%;background:var(--gold)"></div></div><span class="bar-pct">8.0%</span></div>
+        <div class="bar-row"><span class="bar-label">PC5</span><div class="bar-track"><div class="bar-fill" style="width:5.5%;background:#888"></div></div><span class="bar-pct">5.5%</span></div>
+        <div class="bar-row"><span class="bar-label">PC6</span><div class="bar-track"><div class="bar-fill" style="width:4%;background:#999"></div></div><span class="bar-pct">4.0%</span></div>
+        <div class="bar-row"><span class="bar-label">PC7</span><div class="bar-track"><div class="bar-fill" style="width:3%;background:#aaa"></div></div><span class="bar-pct">3.0%</span></div>
+        <div class="bar-row"><span class="bar-label">PC8</span><div class="bar-track"><div class="bar-fill" style="width:2%;background:#bbb"></div></div><span class="bar-pct">2.0%</span></div>
+        <div class="bar-row"><span class="bar-label">PC9</span><div class="bar-track"><div class="bar-fill" style="width:1.5%;background:#ccc"></div></div><span class="bar-pct">1.5%</span></div>
+        <div class="bar-row"><span class="bar-label">PC10</span><div class="bar-track"><div class="bar-fill" style="width:1%;background:#ddd"></div></div><span class="bar-pct">1.0%</span></div>
+        <div class="bar-row"><span class="bar-label">PC11</span><div class="bar-track"><div class="bar-fill" style="width:0.5%;background:#e8e0d0"></div></div><span class="bar-pct">0.5%</span></div>
+        <div class="bar-row"><span class="bar-label">PC12</span><div class="bar-track"><div class="bar-fill" style="width:0.2%;background:#e8e0d0"></div></div><span class="bar-pct">0.2%</span></div>
+
+        <div style="background:var(--cream);border:1px solid var(--border);border-radius:.35rem;padding:.55rem .75rem;margin-top:.62rem">
+          <p style="font-size:.75rem;margin-bottom:.28rem"><strong>PC1–PC3:</strong> Retain <strong>74.3%</strong> of all information from 12 variables in just 3 numbers per wine.</p>
+          <p style="font-size:.75rem;margin:0"><strong>PC7–PC12 combined:</strong> Only 8.2% of variance — safely discarded with minimal loss.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="two-col">
+      <div>
+        <h3>Reading an eigenvector — what is PC1 measuring?</h3>
+        <p style="font-size:.79rem">Each eigenvector is a list of weights — one per original variable. These weights (loadings) tell you what blend of measurements this component represents. With 5 features as an example:</p>
+        <div class="math-block" style="font-size:.74rem">v₁ = [0.4, 0.5, 0.2, 0.1, 0.1]
+<span class="comment">[alcohol, density, acidity, pH, sulphates]</span></div>
+        <div class="math-block" style="font-size:.74rem">PC1 score = 0.4·alcohol + 0.5·density
++ 0.2·acidity + 0.1·pH + 0.1·sulphates<span class="comment">A single number per wine — their "body" score</span></div>
+        <p style="font-size:.79rem">Large weight = strong contribution. In the wine PC1, density has a <em>negative</em> loading because dense wines tend to have lower alcohol — the component captures this as a single "richness" axis.</p>
+      </div>
+
+      <div>
+        <h3>What PCA ultimately tells you</h3>
+        <div style="display:flex;flex-direction:column;gap:.48rem">
+          <div style="border:1px solid var(--border);border-left:3px solid var(--rust);border-radius:0 .35rem .35rem 0;padding:.55rem .75rem">
+            <h3 style="font-size:.76rem;margin-bottom:.18rem;color:var(--rust)">Direction of the data cloud</h3>
+            <p style="font-size:.74rem;margin:0">The eigenvectors show the axes of the data's natural elongated shape in 12-dimensional space. PC1 points along the longest axis — the direction wines differ the most.</p>
+          </div>
+          <div style="border:1px solid var(--border);border-left:3px solid var(--navy);border-radius:0 .35rem .35rem 0;padding:.55rem .75rem">
+            <h3 style="font-size:.76rem;margin-bottom:.18rem;color:var(--navy)">Direction of maximum variance</h3>
+            <p style="font-size:.74rem;margin:0">PC1 (largest eigenvalue λ₁) is where wines vary most. Projecting onto it keeps wines maximally separated. Corresponds to the longest eigenvector of C.</p>
+          </div>
+          <div style="border:1px solid var(--border);border-left:3px solid var(--teal);border-radius:0 .35rem .35rem 0;padding:.55rem .75rem">
+            <h3 style="font-size:.76rem;margin-bottom:.18rem;color:var(--teal)">Direction of minimum variance</h3>
+            <p style="font-size:.74rem;margin:0">PC12 (smallest eigenvalue λ₁₂, just 0.2%) is where wines are most alike. Projecting onto it collapses them together — this axis is discarded with essentially no information loss.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div style="background:var(--rust);padding:.6rem 2.7rem;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;margin-top:auto">
+    <span style="font-size:.65rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:#fff">Principal Component Analysis — A Complete Guide</span>
+    <span style="font-size:.65rem;color:rgba(255,255,255,.68)">Eigenvectors · Covariance · Variance · Wine Data</span>
+  </div>
+</div>
+
+</body>
+</html>
